@@ -1,8 +1,12 @@
 # Atelier 03 – Automatiser et planifier des pipelines d'entraînement ML avec Apache Airflow
 
-> **Cours :** MLOps Fundamentals · **Niveau :** Débutant à intermédiaire · **Durée estimée :** 4 h – 4 h 30
-> **Dataset :** MovieLens *ml-latest-small* (GroupLens) · **Orchestrateur :** Apache Airflow 3.x
-> **Plateforme :** Windows 10/11 avec **WSL2 (Ubuntu)** + VS Code. Les utilisateurs Ubuntu/Linux natifs sautent la partie WSL.
+> **Cours :** MLOps Fundamentals ·
+> **Niveau :** Débutant à intermédiaire ·
+> **Durée estimée :** 4 h – 4 h 30
+> **Dataset :** MovieLens *ml-latest-small* (GroupLens) ·
+> **Orchestrateur :** Apache Airflow 3.x
+> **Plateforme :** Windows 10/11 avec
+> **WSL2 (Ubuntu)** + VS Code. Les utilisateurs Ubuntu/Linux natifs sautent la partie WSL.
 > **Continuité :** Lab 1 (GitHub, venv, pre-commit) et Lab 2 (DVC). Le Lab 2 n'est pas requis pour exécuter celui-ci.
 
 ---
