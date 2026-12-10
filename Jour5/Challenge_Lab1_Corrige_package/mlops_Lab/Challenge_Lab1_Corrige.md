@@ -1,8 +1,8 @@
-# Challenge Lab 1 (Corrected) – Create an End-to-End MLOps Pipeline: From Preprocessing to GitHub Automation with the Iris Dataset
+# Challenge Lab 1 (Correction and guide) – Create an End-to-End MLOps Pipeline: From Preprocessing to GitHub Automation with the Iris Dataset
 
 > **Course:** MLOps Fundamentals · **Level:** Beginner · **Estimated completion time:** 75 – 90 minutes
 > **Platform:** Windows + VS Code + PowerShell (🐧 = Linux/macOS differences) · **GitHub account required**
-> This version keeps the four tasks of the original Challenge Lab 1 and fixes its technical issues (see [Appendix: Corrections](#appendix-corrections-to-the-original-lab)).
+
 
 ---
 
