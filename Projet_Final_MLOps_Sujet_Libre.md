@@ -1,9 +1,13 @@
 # Projet final MLOps – Votre application d'IA, de l'idée à la production (sujet libre)
 
-> **Cours :** MLOps Fundamentals · **Niveau :** Avancé · **Travail :** en groupe de 2 ou 3 personnes · **Durée :** fixée par le formateur (environ 25 à 35 h de travail par personne)
+> **Cours :** MLOps Fundamentals ·
+> **Niveau :** Avancé ·
+> **Travail :** en groupe de 2 ou 3 personnes ·
+> **Durée :** fixée par le formateur (environ 25 à 35 h de travail par personne)
 > **Prérequis :** l'ensemble de la formation (dépôt <https://github.com/mheni/MLOPS>) : Labs des Jours 3 à 5 (Git, environnements, pre-commit, EDA, pipeline ML, DVC, MLflow, Airflow) et Ateliers 04 à 09 des Jours 6 à 10 (Docker, Docker Compose, Kubernetes, registre MLflow et CI/CD, surveillance et dérive, entraînement continu)
 > **Sujet :** **libre**, validé par le formateur ; quatre idées détaillées sont proposées (Télécom, Commerce, Santé, Industrie)
 > **Plateformes :** 🪟 **Windows** (Docker Desktop + Kubernetes, PowerShell) ou 🐧 **Ubuntu** (Docker Engine + minikube, bash), au choix du groupe
+> 
 > **Droits d'auteur :** © 2026 Dr. Ing. Maher HENI. Tous droits réservés. Toute modification ou diffusion de cet énoncé est soumise à l'autorisation écrite de l'auteur.
 
 ---
