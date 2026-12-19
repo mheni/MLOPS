@@ -1,9 +1,10 @@
 # Atelier 05 – Application d'IA multi-conteneurs avec Docker Compose
 
 > **Cours :** MLOps Fundamentals · **Niveau :** Débutant à intermédiaire · **Durée estimée :** 3 h – 3 h 30
-> **Prérequis :** Atelier 04 (image Docker du modèle Iris, `model.pkl`) et Docker Desktop fonctionnel
+> **Prérequis :** Atelier 04 (image Docker du modèle Iris, `model.pkl`), Docker Desktop fonctionnel et **Python 3.12** sur votre PC (même version que les images ; `scikit-learn==1.6.1` ne s'installe pas facilement sur une version plus récente)
 > **Fil rouge :** front-end web → backend Flask → service modèle (`model.pkl`) + base de données PostgreSQL, le tout orchestré par `docker compose`
 > **Plateforme :** Windows + Docker Desktop + VS Code + PowerShell (🐧 = Linux/macOS/WSL)
+> **Droits d'auteur :** © 2026 Dr. Ing Maher HENI. Tous droits réservés: toute modification, partage de cet atelier doit être sous autorisation ecrite par l'auteur.
 
 ---
 
@@ -815,7 +816,11 @@ server {
 
     # Reverse proxy: /api/* is forwarded to the Flask backend (same origin, no CORS needed)
     location /api/ {
-        proxy_pass http://backend:5000;
+        # Docker internal DNS, re-resolved every 10 s: the backend IP can change
+        # when its container is recreated (docker compose up -d --build backend)
+        resolver 127.0.0.11 valid=10s ipv6=off;
+        set $backend_upstream http://backend:5000;
+        proxy_pass $backend_upstream;
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_connect_timeout 5s;
@@ -838,7 +843,7 @@ HEALTHCHECK --interval=15s --timeout=3s --retries=3 \
 
 ### Résultats attendus
 
-Trois fichiers dans `frontend/`. Le front-end ne peut pas encore être testé : il a besoin du backend. Notez le point important dans `nginx.conf` : le nom `backend` est le **nom du service Compose**, résolu par le DNS interne du réseau.
+Trois fichiers dans `frontend/`. Le front-end ne peut pas encore être testé : il a besoin du backend. Notez le point important dans `nginx.conf` : le nom `backend` est le **nom du service Compose**, résolu par le DNS interne du réseau (`127.0.0.11`). Par défaut, nginx ne résout un nom qu'**une seule fois**, au démarrage : si le conteneur backend est recréé (Tâche 8) et change d'adresse IP, nginx continuerait d'envoyer les requêtes à l'ancienne adresse (`502 Bad Gateway`). La directive `resolver … valid=10s` et la variable `$backend_upstream` obligent nginx à refaire la résolution toutes les 10 secondes.
 
 ### Pourquoi est-ce important ?
 
@@ -849,6 +854,7 @@ Un reverse proxy devant les services est le motif standard des applications web 
 | Symptôme | Cause | Solution |
 |---|---|---|
 | (plus tard) `host not found in upstream "backend"` | nginx démarre avant le backend | Gardé par `depends_on: service_healthy` dans `compose.yaml` |
+| (plus tard) `502 Bad Gateway` après `up -d --build backend` | nginx a gardé l'ancienne IP du backend | Vérifiez les lignes `resolver` et `set $backend_upstream` dans `nginx.conf`, puis `docker compose up -d --build frontend` |
 | Page blanche | Erreur JavaScript | Console du navigateur (F12) ; recopiez `index.html` en entier |
 | `404` sur `/` | `index.html` absent de l'image | Vérifiez `COPY index.html …` dans le Dockerfile |
 
@@ -870,7 +876,8 @@ Décrire les 4 services, leur réseau, leur volume, leurs variables et leur ordr
 | `ports: "8080:80"` | Publier : `port-du-PC:port-du-conteneur` |
 | `environment` | Variables d'environnement du conteneur ; `${VAR}` est remplacé par la valeur du fichier `.env` |
 | `depends_on` + `condition: service_healthy` | Attendre que le service soit **sain** (healthcheck OK) avant de démarrer celui-ci |
-| `healthcheck` | Commande qui teste l'état du service (`pg_isready` pour PostgreSQL ; pour les autres, le `HEALTHCHECK` du Dockerfile) |
+| `healthcheck` | Commande qui teste l'état du service (`pg_isready` pour PostgreSQL, `/health` et `/api/live` pour le modèle et le backend). Un `healthcheck` écrit dans `compose.yaml` **remplace** le `HEALTHCHECK` du Dockerfile : ici on le vérifie toutes les 5 s au lieu de 15 à 30 s, car Docker n'exécute le premier test qu'après un `interval` complet |
+| `${VAR:?message}` | Variable **obligatoire** : si elle manque (`.env` absent), Compose s'arrête avec ce message au lieu d'utiliser une chaîne vide |
 | `volumes: pgdata:/var/lib/postgresql/data` | Stocke les données de la base dans un **volume nommé** qui survit aux conteneurs |
 | `restart: unless-stopped` | Redémarrer le conteneur après un crash (sauf arrêt manuel) |
 | `$${POSTGRES_USER}` | Le doublement `$$` empêche Compose d'interpoler : la variable est lue **dans le conteneur** |
@@ -920,7 +927,7 @@ services:
   backend:
     build: ./backend
     environment:
-      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_URL: postgresql+psycopg2://${POSTGRES_USER:?Create .env from .env.example}:${POSTGRES_PASSWORD:?Create .env from .env.example}@db:5432/${POSTGRES_DB:?Create .env from .env.example}
       MODEL_SERVICE_URL: http://model-service:8000
     ports:
       - "5001:5000"
@@ -929,18 +936,30 @@ services:
         condition: service_healthy
       model-service:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/api/live')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
     restart: unless-stopped
 
   model-service:
     build: ./model-service
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
     restart: unless-stopped
 
   db:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER:?Create .env from .env.example}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Create .env from .env.example}
+      POSTGRES_DB: ${POSTGRES_DB:?Create .env from .env.example}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -979,7 +998,7 @@ Ce fichier est la **documentation exécutable** de l'application : un nouveau co
 
 | Symptôme | Cause | Solution |
 |---|---|---|
-| `variable is not set. Defaulting to a blank string` | `.env` absent ou mal nommé | Créez `.env` à côté de `compose.yaml` |
+| `required variable POSTGRES_USER is missing a value: Create .env from .env.example` | `.env` absent ou mal nommé | Créez `.env` à côté de `compose.yaml` (`Copy-Item .env.example .env`) |
 | `yaml: line N: mapping values are not allowed` | Indentation | YAML : espaces uniquement, jamais de tabulations |
 | `services.xxx.depends_on … condition` | Ancienne syntaxe ou version Compose | Utilisez Compose v2 |
 | `.env.txt` créé | Extension ajoutée | Nom exact : `.env` |
@@ -1022,7 +1041,7 @@ docker compose images
 ### Résultats attendus
 
 - Pendant le démarrage, des lignes `Container iris-app-db-1 Healthy`, `Container iris-app-model-service-1 Healthy`, puis `Container iris-app-backend-1 Healthy`, et enfin `Container iris-app-frontend-1 Started`.
-- `docker compose ps` : **quatre** conteneurs `iris-app-…-1` ; `db`, `model-service`, `backend` et `frontend` en `Up … (healthy)` après une quinzaine de secondes. Ports visibles : `0.0.0.0:8080->80/tcp` pour le frontend, `0.0.0.0:5001->5000/tcp` pour le backend ; **aucun port publié** pour `db` (seulement `5432/tcp`) et `model-service` (`8000/tcp`).
+- `docker compose ps` : **quatre** conteneurs `iris-app-…-1` ; `db`, `model-service`, `backend` et `frontend` en `Up … (healthy)` après 30 à 45 secondes environ (les services démarrent les uns après les autres ; comptez jusqu'à une minute sur une machine lente). Ports visibles : `0.0.0.0:8080->80/tcp` pour le frontend, `0.0.0.0:5001->5000/tcp` pour le backend ; **aucun port publié** pour `db` (seulement `5432/tcp`) et `model-service` (`8000/tcp`).
 - Les logs du backend montrent gunicorn : `Listening at: http://0.0.0.0:5000` et deux `Booting worker`. Ceux de `db` finissent par `database system is ready to accept connections`.
 - La résolution DNS affiche deux adresses IP privées (du type `172.x.x.x`), preuve que les services se trouvent par leur nom.
 - `docker network ls` contient `iris-app_default` ; `docker volume ls` contient `iris-app_pgdata`.
@@ -1037,6 +1056,7 @@ L'ordre de démarrage est la source n°1 de pannes « ça marche une fois sur de
 |---|---|---|
 | `port is already allocated` (8080 ou 5001) | Port utilisé par un autre programme ou conteneur de l'Atelier 04 | Arrêtez-le (`docker ps`, `docker stop …`) ou changez le port à gauche du `:` |
 | `COPY model ./model: not found` (build `model-service`) | `model.pkl` absent | Tâche 2 : `python train.py` dans `model-service` |
+| `dependency failed to start: container iris-app-model-service-1 is unhealthy`, et `docker compose logs model-service` montre `FileNotFoundError: … model/model.pkl` | Dossier `model/` présent mais sans `model.pkl` (cas d'un dépôt cloné : seul `.gitkeep` est versionné) | `cd model-service` ; `python train.py` ; `cd ..` ; `docker compose up -d --build` |
 | `dependency failed to start: container … is unhealthy` | Un service ne devient pas sain | `docker compose logs <service>` : lisez la dernière erreur |
 | `db` : `password authentication failed` ou `role "iris" does not exist` | Volume créé avec d'anciens identifiants | `docker compose down -v` puis `up -d --build` (les variables `POSTGRES_*` ne sont lues qu'à la **première** initialisation du volume) |
 | `backend` redémarre en boucle | `DATABASE_URL` invalide / `.env` incomplet | `docker compose logs backend`, `docker compose config` |
