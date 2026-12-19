@@ -1,10 +1,14 @@
 # Atelier 05 – Application d'IA multi-conteneurs avec Docker Compose
 
 > **Cours :** MLOps Fundamentals · **Niveau :** Débutant à intermédiaire · **Durée estimée :** 3 h – 3 h 30
+> 
 > **Prérequis :** Atelier 04 (image Docker du modèle Iris, `model.pkl`), Docker Desktop fonctionnel et **Python 3.12** sur votre PC (même version que les images ; `scikit-learn==1.6.1` ne s'installe pas facilement sur une version plus récente)
+> 
 > **Fil rouge :** front-end web → backend Flask → service modèle (`model.pkl`) + base de données PostgreSQL, le tout orchestré par `docker compose`
+> 
 > **Plateforme :** Windows + Docker Desktop + VS Code + PowerShell (🐧 = Linux/macOS/WSL)
-> **Droits d'auteur :** © 2026 Dr. Ing Maher HENI. Tous droits réservés: toute modification, partage de cet atelier doit être sous autorisation ecrite par l'auteur.
+> 
+> **Droits d'auteur :** © 2026 Dr. Ing Maher HENI. Tous droits réservés: toute modification, partage de cet atelier doit être sous autorisation écrite par l'auteur.
 
 ---
 
