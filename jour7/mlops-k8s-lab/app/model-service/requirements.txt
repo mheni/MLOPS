@@ -1,0 +1,6 @@
+# Same file used on your PC (training) AND inside the Docker image.
+# scikit-learn is pinned: a .pkl must be loaded with the SAME version that created it.
+scikit-learn==1.6.1
+joblib>=1.4
+fastapi>=0.115,<1.0
+uvicorn>=0.30,<1.0

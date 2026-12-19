@@ -1,0 +1,9 @@
+# Serving image: the LIGHT MLflow client (mlflow-skinny) is enough to read the registry.
+# scikit-learn and skops are pinned to the versions used for training;
+# pandas is needed by mlflow.sklearn even with mlflow-skinny.
+mlflow-skinny==3.18.2
+scikit-learn==1.6.1
+skops==0.16.0
+pandas==3.1.2
+fastapi>=0.115,<1.0
+uvicorn>=0.30,<1.0

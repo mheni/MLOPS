@@ -1,0 +1,10 @@
+# Secrets of the cluster (copy k8s/secret.env.example)
+k8s/secret.env
+.env
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+# The model is trained inside the Docker build
+app/model-service/model/

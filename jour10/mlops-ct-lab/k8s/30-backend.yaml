@@ -1,0 +1,131 @@
+# C2 - Backend Flask + SQLAlchemy: Deployment with 2 replicas.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  labels:
+    app: backend
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+      annotations:                       # read by Prometheus (Tâche 3)
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /metrics
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      # Init container: runs BEFORE the main container and must succeed.
+      # It replaces "depends_on: condition: service_healthy" of Docker Compose.
+      initContainers:
+        - name: wait-for-dependencies
+          image: iris-backend:local
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - -c
+            - |
+              import socket, time, urllib.request
+              def db():
+                  socket.create_connection(("db", 5432), timeout=2).close()
+              def model():
+                  urllib.request.urlopen("http://model-service:8000/health", timeout=2).close()
+              for name, check in (("db:5432", db), ("model-service /health", model)):
+                  while True:
+                      try:
+                          check()
+                          print("OK", name, flush=True)
+                          break
+                      except Exception as exc:
+                          print("waiting for", name, "-", type(exc).__name__, flush=True)
+                          time.sleep(2)
+          securityContext:
+            allowPrivilegeEscalation: false
+      containers:
+        - name: backend
+          image: iris-backend:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 5000
+          envFrom:
+            - configMapRef:
+                name: backend-config         # MODEL_SERVICE_URL
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: postgres-secret
+                  key: POSTGRES_DB
+            # $(VAR) is replaced by Kubernetes with the variables defined ABOVE
+            - name: DATABASE_URL
+              value: postgresql+psycopg2://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@db:5432/$(POSTGRES_DB)
+          startupProbe:                      # init_db() may retry for up to 30 s
+            httpGet:
+              path: /api/live
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /api/live
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /api/live
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 384Mi
+          lifecycle:
+            preStop:                           # let the Service stop sending traffic BEFORE the pod stops
+              exec:
+                command: ["sleep", "5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+  labels:
+    app: backend
+spec:
+  type: ClusterIP
+  selector:
+    app: backend
+  ports:
+    - name: http
+      port: 5000
+      targetPort: http

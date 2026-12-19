@@ -1,0 +1,5 @@
+# Observability tools (Prometheus, Grafana) live in their own namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring

@@ -1,0 +1,6 @@
+# MLflow (tracking + Model Registry) lives in its own namespace: it is shared
+# infrastructure, independent from the application in the "iris" namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: mlflow

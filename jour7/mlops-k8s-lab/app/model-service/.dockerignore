@@ -1,0 +1,10 @@
+.git
+.gitignore
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.md
+# The model is trained inside the build: never copy a local model/ folder
+model/

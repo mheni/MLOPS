@@ -1,0 +1,10 @@
+# Light dependencies: the MLflow CLIENT (to read the registry and download the reference),
+# SQLAlchemy + psycopg2 (application database), NumPy + SciPy (statistics), Prometheus client.
+mlflow-skinny==3.18.2
+SQLAlchemy>=2.0,<3
+psycopg2-binary==2.9.13
+numpy==2.5.5
+scipy==1.18.1
+prometheus-client==0.27.0
+fastapi>=0.115,<1.0
+uvicorn>=0.30,<1.0

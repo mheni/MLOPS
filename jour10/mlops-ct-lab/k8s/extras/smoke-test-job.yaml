@@ -1,0 +1,44 @@
+# Job: runs tests/smoke_test.py ONCE inside the cluster, then stops.
+# The script is provided by the ConfigMap "smoke-test-script" (created by scripts/smoke-test-in-cluster.*).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: smoke-test
+  namespace: iris
+  labels:
+    app.kubernetes.io/part-of: iris-app
+spec:
+  backoffLimit: 0                  # a failed test is not retried
+  ttlSecondsAfterFinished: 600     # the Job is deleted 10 min after it ends
+  template:
+    metadata:
+      labels:
+        app: smoke-test
+    spec:
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: smoke-test
+          image: iris-backend:local        # any image with Python 3 works
+          imagePullPolicy: IfNotPresent
+          command: ["python", "/tests/smoke_test.py"]
+          env:
+            - name: BASE_URL
+              value: http://frontend     # name of the frontend Service
+          volumeMounts:
+            - name: tests
+              mountPath: /tests
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+      volumes:
+        - name: tests
+          configMap:
+            name: smoke-test-script

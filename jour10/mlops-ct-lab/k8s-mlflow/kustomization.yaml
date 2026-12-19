@@ -1,0 +1,25 @@
+# MLflow tracking server + Model Registry.
+#   kubectl apply -f k8s-mlflow/00-namespace.yaml   (once)
+#   kubectl apply -k k8s-mlflow
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: mlflow
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: mlflow
+    includeSelectors: false
+
+resources:
+  - 10-mlflow-db.yaml
+  - 20-mlflow-server.yaml
+
+secretGenerator:
+  - name: mlflow-db-secret
+    envs:
+      - secret.env
+
+images:
+  - name: mlops-mlflow
+    newTag: "3.18.2"

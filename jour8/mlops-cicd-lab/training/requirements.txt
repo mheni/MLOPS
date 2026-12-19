@@ -1,0 +1,6 @@
+# Training environment (your PC, the CI runner and the self-hosted runner).
+# scikit-learn is pinned to the SAME version as the model-service image:
+# a model must be loaded with the version that created it.
+mlflow==3.18.2
+scikit-learn==1.6.1
+pytest>=8.0

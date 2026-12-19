@@ -1,0 +1,84 @@
+# C3 - Model service (FastAPI): loads the "champion" model from the MLflow Model Registry
+# at startup. Stateless, so a Deployment with 2 replicas.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: model-service
+  labels:
+    app: model-service
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1            # at most 1 extra pod during an update
+      maxUnavailable: 0      # never fewer ready pods than "replicas"
+  selector:
+    matchLabels:
+      app: model-service
+  template:
+    metadata:
+      labels:
+        app: model-service
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: model-service
+          image: iris-model-service:local
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: model-config           # MLFLOW_TRACKING_URI, MODEL_NAME, MODEL_ALIAS
+          ports:
+            - name: http
+              containerPort: 8000
+          startupProbe:                    # download + load of the model from MLflow (with retries)
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 2
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 2
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          lifecycle:
+            preStop:                           # let the Service stop sending traffic BEFORE the pod stops
+              exec:
+                command: ["sleep", "5"]
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: model-service
+  labels:
+    app: model-service
+spec:
+  type: ClusterIP            # internal only (no port on your PC)
+  selector:
+    app: model-service
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http

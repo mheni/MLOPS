@@ -1,0 +1,5 @@
+# A namespace isolates all the objects of the application (like a Compose project).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: iris

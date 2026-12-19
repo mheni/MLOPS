@@ -1,0 +1,6 @@
+Flask>=3.0,<4
+SQLAlchemy>=2.0,<3
+psycopg2-binary>=2.9
+requests>=2.31
+gunicorn>=22.0
+prometheus-client==0.27.0

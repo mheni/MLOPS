@@ -1,0 +1,66 @@
+# Alert rules. An alert is "pending" as soon as its expression is true, and "firing"
+# when it has stayed true for the "for" duration (avoids alerts on short spikes).
+groups:
+  - name: iris-service
+    rules:
+      - alert: IrisTargetDown
+        expr: up{job="iris"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.app }} ({{ $labels.pod }}) ne répond plus à Prometheus"
+
+      - alert: IrisHighErrorRate
+        expr: |
+          sum(rate(iris_http_requests_total{endpoint="/api/predict",status=~"5.."}[2m]))
+            / sum(rate(iris_http_requests_total{endpoint="/api/predict"}[2m])) > 0.05
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Plus de 5 % des prédictions échouent (erreurs 5xx)"
+          description: "Taux d'erreur actuel : {{ $value | humanizePercentage }}"
+
+      - alert: IrisHighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(iris_http_request_duration_seconds_bucket{endpoint="/api/predict"}[5m]))) > 0.5
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Latence p95 de /api/predict supérieure à 500 ms"
+          description: "p95 actuel : {{ $value | humanizeDuration }}"
+
+  - name: iris-model
+    rules:
+      - alert: IrisDataDrift
+        expr: max(iris_drift_detected) == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Dérive des données d'entrée : la moitié des variables ou plus ont changé"
+          description: "Comparer les données récentes aux données d'entraînement (rapport Evidently), puis décider d'un réentraînement."
+
+      - alert: IrisFeatureDrift
+        expr: max by (feature) (iris_drift_feature_drifted) == 1
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "La variable {{ $labels.feature }} a dérivé (p-value KS < 0,05)"
+
+      # "Who monitors the monitor?" If the drift monitor stops computing, or disappears
+      # completely (its metrics are then ABSENT), the drift alerts above can never fire.
+      - alert: IrisDriftMonitorNoResult
+        expr: |
+          (time() - max(iris_drift_last_run_timestamp_seconds) > 300)
+            or absent(iris_drift_last_run_timestamp_seconds)
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Aucun résultat de dérive récent (moniteur arrêté, ou moins de 30 prédictions en base)"
+          description: "Vérifier le pod drift-monitor, l'accès à MLflow et l'existence d'un champion."

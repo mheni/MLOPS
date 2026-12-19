@@ -1,0 +1,15 @@
+# Alertmanager: receives the alerts from Prometheus, groups them, and NOTIFIES.
+# Here every alert goes to the "retrain-trigger" webhook; the trigger decides
+# (allow-list, cooldown, dry run) whether a retraining is started.
+route:
+  receiver: retrain-trigger
+  group_by: [alertname]
+  group_wait: 30s          # wait a little to group alerts that fire together
+  group_interval: 2m       # new alerts in an existing group: notify after 2 min
+  repeat_interval: 1h      # an alert still firing is sent again every hour
+
+receivers:
+  - name: retrain-trigger
+    webhook_configs:
+      - url: http://retrain-trigger:8000/alertmanager
+        send_resolved: true

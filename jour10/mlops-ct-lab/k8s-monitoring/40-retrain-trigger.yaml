@@ -1,0 +1,70 @@
+# Retrain trigger: Alertmanager webhook -> guardrails -> GitHub Actions workflow_dispatch.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: retrain-trigger
+  labels:
+    app: retrain-trigger
+spec:
+  replicas: 1                      # ONE instance: the cooldown is kept in memory
+  selector:
+    matchLabels:
+      app: retrain-trigger
+  template:
+    metadata:
+      labels:
+        app: retrain-trigger
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /metrics
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      containers:
+        - name: retrain-trigger
+          image: iris-retrain-trigger:local
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: github-secret        # GITHUB_TOKEN, GITHUB_REPOSITORY
+            - configMapRef:
+                name: trigger-config       # allow-list, cooldown, DRY_RUN, workflow
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: retrain-trigger
+  labels:
+    app: retrain-trigger
+spec:
+  type: NodePort
+  selector:
+    app: retrain-trigger
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      nodePort: 30810

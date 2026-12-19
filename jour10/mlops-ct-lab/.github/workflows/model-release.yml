@@ -1,0 +1,76 @@
+# Release of a NEW MODEL (not new code): train -> register "challenger" -> quality gate
+# -> "champion" -> restart the model service -> smoke test -> model rollback on failure.
+# Started by hand: Actions tab > Model release > Run workflow.
+name: Model release
+
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Algorithm
+        type: choice
+        options: [logreg, rf]
+        default: logreg
+      n_estimators:
+        description: Number of trees (rf only)
+        type: number
+        default: 100
+      min_accuracy:
+        description: Minimum test accuracy required by the quality gate
+        type: number
+        default: 0.9
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: [self-hosted, iris-lab]
+    concurrency:
+      group: local-cluster
+      cancel-in-progress: false
+    env:
+      MLFLOW_TRACKING_URI: ${{ vars.MLFLOW_TRACKING_URI }}
+      MLFLOW_DISABLE_TELEMETRY: "true"
+      BASE_URL: ${{ vars.APP_URL }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # uv: Python 3.12 + virtual environment, without admin rights, same commands on Windows and Ubuntu
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+          activate-environment: true
+
+      - name: Install training dependencies
+        run: uv pip install -r training/requirements.txt
+
+      - name: Train and register (alias challenger)
+        working-directory: training
+        run: python train.py --model ${{ inputs.model }} --n-estimators ${{ inputs.n_estimators }}
+
+      - name: Quality gate (challenger -> champion)
+        id: gate
+        working-directory: training
+        run: python promote.py --min-accuracy ${{ inputs.min_accuracy }}
+
+      - name: Restart the model service (loads the new champion)
+        run: kubectl -n iris rollout restart deployment/model-service
+
+      - name: Wait for the new pods
+        run: kubectl -n iris rollout status deployment/model-service --timeout=300s
+
+      - name: Smoke test
+        run: python tests/smoke_test.py
+
+      - name: Show the model now in production
+        run: kubectl -n iris exec deploy/backend -- python -c "import urllib.request; print(urllib.request.urlopen('http://model-service:8000/health').read().decode())"
+
+      - name: Model rollback (only if a step after the gate failed)
+        if: failure() && steps.gate.outcome == 'success'
+        working-directory: training
+        run: python rollback.py
+
+      - name: Restart the model service after rollback
+        if: failure() && steps.gate.outcome == 'success'
+        run: kubectl -n iris rollout restart deployment/model-service

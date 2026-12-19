@@ -1,0 +1,4 @@
+# Environment of the drift REPORT (on your PC, separate from the training environment).
+# pandas is pinned below 3: Evidently 0.7.23 fails to import with pandas 3.x.
+evidently==0.7.23
+pandas==2.3.3

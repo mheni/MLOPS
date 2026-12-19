@@ -1,0 +1,88 @@
+# CONTINUOUS TRAINING: retrain on RECENT LABELLED production data, then promote only if
+# the new model beats the champion ON THAT RECENT DATA.
+# Started by the retrain trigger (Alertmanager -> webhook -> GitHub API), or by hand.
+name: Continuous training
+run-name: "Continuous training (${{ inputs.reason }})"
+
+on:
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: Why (filled automatically by the retrain trigger)
+        type: string
+        default: manual
+      model:
+        description: Algorithm
+        type: choice
+        options: [logreg, rf]
+        default: logreg
+      window:
+        description: Most recent labelled rows used
+        type: number
+        default: 200
+      min_accuracy:
+        description: Minimum accuracy on the recent holdout data
+        type: number
+        default: 0.9
+
+permissions:
+  contents: read
+
+jobs:
+  retrain:
+    runs-on: [self-hosted, iris-lab]
+    concurrency:
+      group: local-cluster                # never two trainings/deployments at the same time
+      cancel-in-progress: false
+    env:
+      MLFLOW_TRACKING_URI: ${{ vars.MLFLOW_TRACKING_URI }}
+      APP_URL: ${{ vars.APP_URL }}
+      BASE_URL: ${{ vars.APP_URL }}
+      MLFLOW_DISABLE_TELEMETRY: "true"
+      MLFLOW_DISABLE_AGENT_HINT: "1"
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+          activate-environment: true
+
+      - name: Install training dependencies
+        run: uv pip install -r training/requirements.txt
+
+      - name: Build the dataset from labelled production data (guardrail - enough data)
+        working-directory: training
+        run: python prepare_data.py --window ${{ inputs.window }} --min-rows 100 --min-per-class 15
+
+      - name: Train and register (alias challenger)
+        working-directory: training
+        run: python train.py --model ${{ inputs.model }} --train-csv data/train.csv --holdout-csv data/holdout.csv
+
+      - name: Quality gate on recent data (challenger -> champion)
+        id: gate
+        working-directory: training
+        run: python promote.py --min-accuracy ${{ inputs.min_accuracy }} --holdout-csv data/holdout.csv
+
+      - name: Restart the model service (loads the new champion)
+        run: kubectl -n iris rollout restart deployment/model-service
+
+      - name: Wait for the new pods
+        run: kubectl -n iris rollout status deployment/model-service --timeout=300s
+
+      - name: Smoke test
+        run: python tests/smoke_test.py
+
+      - name: Model rollback (only if a step after the gate failed)
+        if: failure() && steps.gate.outcome == 'success'
+        working-directory: training
+        run: python rollback.py
+
+      - name: Restart the model service after rollback
+        if: failure() && steps.gate.outcome == 'success'
+        run: kubectl -n iris rollout restart deployment/model-service
+
+      - name: Summary
+        if: always()
+        working-directory: training
+        run: python summary.py

@@ -1,0 +1,46 @@
+# Kustomize: assembles all the manifests of the application.
+#   kubectl apply -f k8s/00-namespace.yaml   -> once, before the first deployment
+#   kubectl apply -k k8s        -> create / update everything (idempotent)
+#   kubectl delete -k k8s       -> delete the application, KEEP the database PVC   (~ docker compose down)
+#   kubectl delete ns iris      -> delete EVERYTHING, data included                 (~ docker compose down -v)
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: iris
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: iris-app
+    includeSelectors: false
+
+# The namespace (00-namespace.yaml) is deliberately NOT listed here: see above.
+resources:
+  - 10-db.yaml
+  - 20-model-service.yaml
+  - 30-backend.yaml
+  - 40-frontend.yaml
+
+# Secret built from k8s/secret.env (NOT committed: copy secret.env.example).
+# Kustomize adds a hash suffix to the name: when the content changes, the pods
+# that use it are automatically restarted (rolling update).
+secretGenerator:
+  - name: postgres-secret
+    envs:
+      - secret.env
+
+configMapGenerator:
+  - name: backend-config
+    literals:
+      - MODEL_SERVICE_URL=http://model-service:8000
+  - name: frontend-nginx
+    files:
+      - default.conf=config/nginx.conf
+
+# Image versions in ONE place: change newTag and re-apply to roll out a new version.
+images:
+  - name: iris-frontend
+    newTag: "1.0"
+  - name: iris-backend
+    newTag: "1.0"
+  - name: iris-model
+    newTag: "1.0"

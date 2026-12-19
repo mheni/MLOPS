@@ -1,0 +1,57 @@
+# Observability: Prometheus (metrics + alert rules), Grafana (dashboards),
+# Alertmanager (notifications) and the retrain trigger (Atelier 09).
+#   kubectl apply -f k8s-monitoring/00-namespace.yaml   (once)
+#   kubectl apply -k k8s-monitoring
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: monitoring
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: monitoring
+    includeSelectors: false
+
+resources:
+  - 10-prometheus.yaml
+  - 20-grafana.yaml
+  - 30-alertmanager.yaml
+  - 40-retrain-trigger.yaml
+
+secretGenerator:
+  - name: grafana-secret
+    envs:
+      - grafana.env
+  - name: github-secret            # fine-grained token of the repository (NOT committed)
+    envs:
+      - github.env
+
+# Changing a file below changes the ConfigMap name (hash) and restarts the pods.
+configMapGenerator:
+  - name: prometheus-config
+    files:
+      - config/prometheus.yml
+      - config/alert-rules.yml
+  - name: grafana-datasources
+    files:
+      - datasource.yaml=config/grafana-datasource.yaml
+  - name: grafana-dashboard-providers
+    files:
+      - dashboards.yaml=config/grafana-dashboards.yaml
+  - name: grafana-dashboards
+    files:
+      - dashboards/iris-overview.json
+  - name: alertmanager-config
+    files:
+      - config/alertmanager.yml
+  - name: trigger-config
+    literals:
+      - TRIGGER_ALERTS=IrisDataDrift,IrisLowAccuracy
+      - COOLDOWN_SECONDS=1800          # at most one retraining every 30 minutes
+      - DRY_RUN=true                   # Tâche 5: true (simulation); Tâche 6: false
+      - WORKFLOW_FILE=continuous-training.yml
+      - GIT_REF=main
+
+images:
+  - name: iris-retrain-trigger
+    newTag: local

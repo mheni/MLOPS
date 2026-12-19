@@ -1,0 +1,8 @@
+# Configuration of the linter used in CI:  ruff check .
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["build"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]

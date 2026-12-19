@@ -1,0 +1,155 @@
+# MLflow server: web UI + REST API + Model Registry + artifact proxy.
+# Model files are stored on a persistent volume and served THROUGH the server
+# (--serve-artifacts): clients only need the server URL, no direct storage access.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mlflow-artifacts
+  labels:
+    app: mlflow
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mlflow
+  labels:
+    app: mlflow
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate              # ReadWriteOnce volume: never two pods at the same time
+  selector:
+    matchLabels:
+      app: mlflow
+  template:
+    metadata:
+      labels:
+        app: mlflow
+    spec:
+      initContainers:
+        # The volume is created owned by root: give it to the "mlflow" user (uid 10001).
+        - name: fix-permissions
+          image: mlops-mlflow:3.18.2
+          imagePullPolicy: IfNotPresent
+          command: ["sh", "-c", "chown -R 10001:10001 /mlartifacts"]
+          securityContext:
+            runAsUser: 0
+          volumeMounts:
+            - name: artifacts
+              mountPath: /mlartifacts
+        # Wait for PostgreSQL (MLflow creates its tables at the first start).
+        - name: wait-for-db
+          image: mlops-mlflow:3.18.2
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - -c
+            - |
+              import socket, time
+              while True:
+                  try:
+                      socket.create_connection(("mlflow-db", 5432), timeout=2).close()
+                      print("OK mlflow-db:5432", flush=True)
+                      break
+                  except OSError as exc:
+                      print("waiting for mlflow-db -", type(exc).__name__, flush=True)
+                      time.sleep(2)
+      containers:
+        - name: mlflow
+          image: mlops-mlflow:3.18.2
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 5000
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: mlflow-db-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mlflow-db-secret
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: mlflow-db-secret
+                  key: POSTGRES_DB
+            - name: BACKEND_STORE_URI
+              value: postgresql+psycopg2://$(POSTGRES_USER):$(POSTGRES_PASSWORD)@mlflow-db:5432/$(POSTGRES_DB)
+            # MLflow rejects unknown "Host" headers (protection against DNS rebinding).
+            # Allowed: the in-cluster names of the Service, and localhost / private IPs
+            # used from your PC (NodePort 30500).
+            - name: MLFLOW_SERVER_ALLOWED_HOSTS
+              value: "mlflow,mlflow:*,mlflow.mlflow,mlflow.mlflow:*,mlflow.mlflow.svc,mlflow.mlflow.svc:*,mlflow.mlflow.svc.cluster.local:*,localhost,localhost:*,127.0.0.1:*,192.168.*,10.*,172.*"
+          args:
+            - mlflow
+            - server
+            - --host=0.0.0.0
+            - --port=5000
+            - --workers=1
+            - --backend-store-uri=$(BACKEND_STORE_URI)
+            - --default-artifact-root=mlflow-artifacts:/
+            - --artifacts-destination=/mlartifacts
+            - --serve-artifacts
+          volumeMounts:
+            - name: artifacts
+              mountPath: /mlartifacts
+          startupProbe:                 # first start: creation of the database tables
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 3
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            allowPrivilegeEscalation: false
+      volumes:
+        - name: artifacts
+          persistentVolumeClaim:
+            claimName: mlflow-artifacts
+---
+# NodePort 30500: MLflow UI and API from your PC (Windows: localhost:30500, Ubuntu: <minikube ip>:30500).
+# Inside the cluster: http://mlflow.mlflow:5000
+apiVersion: v1
+kind: Service
+metadata:
+  name: mlflow
+  labels:
+    app: mlflow
+spec:
+  type: NodePort
+  selector:
+    app: mlflow
+  ports:
+    - name: http
+      port: 5000
+      targetPort: http
+      nodePort: 30500
