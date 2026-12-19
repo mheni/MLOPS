@@ -1,9 +1,12 @@
 # Atelier 09 – Entraînement continu : du signal de dérive au nouveau modèle en production
 
-> **Cours :** MLOps Fundamentals · **Niveau :** Avancé · **Durée estimée :** 4 h – 4 h 30.
+> **Cours :** MLOps Fundamentals ·
+>  **Niveau :** Avancé · **Durée estimée :** 4 h – 4 h 30.
 > **Prérequis :** Ateliers 07 et 08 terminés (registre MLflow, runner GitHub auto-hébergé, Prometheus, Grafana, moniteur de dérive), un compte **GitHub**, **Python 3.12**, un cluster Kubernetes local avec au moins **6 Go** de mémoire.
 > **Fil rouge :** la même application Iris, qui **se corrige elle-même** : quand la dérive ou une baisse de précision est détectée, une alerte déclenche automatiquement un réentraînement sur des données de production étiquetées, qui ne remplace le modèle que s'il est meilleur sur ces données récentes.
+> 
 > **Plateformes :** 🪟 **Windows** : Docker Desktop (Kubernetes activé) + VS Code + PowerShell · 🐧 **Ubuntu** 22.04 / 24.04 : Docker Engine + minikube + VS Code + bash.
+> 
 > **Droits d'auteur :** © 2026 Dr. Ing. Maher HENI. Tous droits réservés. Toute modification ou diffusion de cet atelier est soumise à l'autorisation écrite de l'auteur.
 
 ---
