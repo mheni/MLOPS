@@ -1,7 +1,7 @@
 # Projet final MLOps – Votre application d'IA, de l'idée à la production (sujet libre)
 
 > **Cours :** MLOps Fundamentals · **Niveau :** Avancé · **Travail :** en groupe de 2 ou 3 personnes · **Durée :** fixée par le formateur (environ 25 à 35 h de travail par personne)
-> **Prérequis :** l'ensemble de la formation : Labs des Jours 3 à 5 (Git, environnements, pre-commit, EDA, pipeline ML, DVC, MLflow, Airflow), Ateliers 04 à 09 (Docker, Docker Compose, Kubernetes, registre MLflow et CI/CD, surveillance et dérive, entraînement continu)
+> **Prérequis :** l'ensemble de la formation (dépôt <https://github.com/mheni/MLOPS>) : Labs des Jours 3 à 5 (Git, environnements, pre-commit, EDA, pipeline ML, DVC, MLflow, Airflow) et Ateliers 04 à 09 des Jours 6 à 10 (Docker, Docker Compose, Kubernetes, registre MLflow et CI/CD, surveillance et dérive, entraînement continu)
 > **Sujet :** **libre**, validé par le formateur ; quatre idées détaillées sont proposées (Télécom, Commerce, Santé, Industrie)
 > **Plateformes :** 🪟 **Windows** (Docker Desktop + Kubernetes, PowerShell) ou 🐧 **Ubuntu** (Docker Engine + minikube, bash), au choix du groupe
 > **Droits d'auteur :** © 2026 Dr. Ing. Maher HENI. Tous droits réservés. Toute modification ou diffusion de cet énoncé est soumise à l'autorisation écrite de l'auteur.
@@ -39,7 +39,7 @@ Le projet consiste à **refaire cette chaîne sur un problème réel de votre ch
 
 **Règle de cohérence :** toutes les briques appartiennent à **une seule application** et sont **reliées entre elles**. Une brique isolée (un tableau de bord qui ne surveille rien, un workflow qui ne déploie rien, un modèle chargé depuis un fichier local au lieu du registre) ne rapporte pas de points.
 
-Le code des ateliers est votre point de départ : vous pouvez le réutiliser librement. **L'essentiel de la note porte sur l'adaptation à votre problème** et sur la **justification chiffrée** de vos choix (métriques, seuils, garde-fous).
+Le code des ateliers est votre point de départ : vous pouvez le réutiliser librement. Le dossier **`jour10/mlops-ct-lab`** (Atelier 09) contient la chaîne la plus complète ; c'est le meilleur point de départ. **L'essentiel de la note porte sur l'adaptation à votre problème** et sur la **justification chiffrée** de vos choix (métriques, seuils, garde-fous).
 
 ---
 
@@ -127,22 +127,22 @@ Ces quatre idées sont **des exemples**, choisis pour leurs données publiques e
 
 | Domaine | Technologies | Vu dans |
 |---|---|---|
-| Code et collaboration | Git, GitHub (dépôt **privé**, branches, pull requests, protection de `main`) | Jour 3, Lab 1 ; Atelier 07 |
-| Environnement et qualité | Python 3.12, environnement virtuel, `requirements.txt` épinglés, **pre-commit**, **ruff**, **pytest** | Jour 3, Lab 1 ; Atelier 07 |
-| Données | **EDA** (pandas, graphiques), nettoyage, feature engineering, **DVC** (`dvc.yaml`, remote) | Jour 3, Lab 2 ; Jour 4 |
+| Code et collaboration | Git, GitHub (dépôt **privé**, branches, pull requests, protection de `main`) | Jour 3, Lab 1 ; Jour 8, Atelier 07 |
+| Environnement et qualité | Python 3.12, environnement virtuel, `requirements.txt` épinglés, **pre-commit**, **ruff**, **pytest** | Jour 3, Lab 1 ; Jour 8, Atelier 07 |
+| Données | **EDA** (pandas, graphiques), nettoyage, feature engineering, **DVC** (`dvc.yaml`, remote) | Jour 3, Lab 2 ; Jour 4, Lab DVC |
 | Modélisation | **scikit-learn** (pipeline de prétraitement + modèle), **au moins 2 algorithmes**, validation croisée, réglage des hyperparamètres | Jour 4, Lab 3 |
-| Suivi et registre | **MLflow** : runs, paramètres, métriques, artefacts, comparaison, **registre avec alias** (`champion`, `challenger`, `previous`), barrière de qualité, retour arrière | Jour 5, Lab 5 ; Atelier 07 |
-| Serving | API **FastAPI** (`/predict`, `/health`, `/metrics`) qui charge le **champion depuis le registre** | Ateliers 04, 07 |
-| Conteneurs | **Docker** (non-root, sans secret), **Docker Compose** (développement local) | Ateliers 04, 05 |
-| Orchestration | **Kubernetes** avec **Kustomize** : Deployments, StatefulSet, Services, ConfigMaps, Secrets, PVC, sondes, ressources, mise à jour progressive, HPA | Atelier 06 |
-| CI/CD | **GitHub Actions** : lint, tests, construction et publication des images sur **ghcr.io**, déploiement par **runner auto-hébergé**, smoke test et retour arrière | Atelier 07 |
-| Surveillance | **Prometheus**, **Grafana**, **Alertmanager**, métriques applicatives (`prometheus-client`) | Ateliers 08, 09 |
-| Dérive | Moniteur de dérive (tests KS / chi-deux, PSI), **seuils calibrés par simulation**, rapport **Evidently** | Atelier 08 |
-| Entraînement continu | Vérité terrain (feedback), jeu de réentraînement récent, **déclenchement par alerte**, garde-fous | Atelier 09 |
+| Suivi et registre | **MLflow** : runs, paramètres, métriques, artefacts, comparaison, **registre avec alias** (`champion`, `challenger`, `previous`), barrière de qualité, retour arrière | Jour 5, Lab 5 ; Jour 8, Atelier 07 |
+| Serving | API **FastAPI** (`/predict`, `/health`, `/metrics`) qui charge le **champion depuis le registre** | Jour 6, Atelier 04 ; Jour 8, Atelier 07 |
+| Conteneurs | **Docker** (non-root, sans secret), **Docker Compose** (développement local) | Jour 6, Ateliers 04 et 05 |
+| Orchestration | **Kubernetes** avec **Kustomize** : Deployments, StatefulSet, Services, ConfigMaps, Secrets, PVC, sondes, ressources, mise à jour progressive, HPA | Jour 7, Atelier 06 |
+| CI/CD | **GitHub Actions** : lint, tests, construction et publication des images sur **ghcr.io**, déploiement par **runner auto-hébergé**, smoke test et retour arrière | Jour 5, Challenge Lab 1 ; Jour 8, Atelier 07 |
+| Surveillance | **Prometheus**, **Grafana**, **Alertmanager**, métriques applicatives (`prometheus-client`) | Jour 9, Atelier 08 ; Jour 10, Atelier 09 |
+| Dérive | Moniteur de dérive (tests KS / chi-deux, PSI), **seuils calibrés par simulation**, rapport **Evidently** | Jour 9, Atelier 08 |
+| Entraînement continu | Vérité terrain (feedback), jeu de réentraînement récent, **déclenchement par alerte**, garde-fous | Jour 10, Atelier 09 |
 
 ### 4.2 Facultatives (bonus, section 13)
 
-Orchestration du pipeline d'entraînement avec **Airflow** (Jour 5), explicabilité **SHAP**, réglage avec **Optuna**, **XGBoost** ou LightGBM, interface **Streamlit** ou Gradio, **Ingress**, **Helm**, **Terraform** ou OpenTofu, assistant conversationnel (LLM, agents, RAG), déploiement canary, analyse d'équité approfondie.
+Orchestration du pipeline d'entraînement avec **Airflow** (Jour 5, Atelier 03), explicabilité **SHAP**, réglage avec **Optuna**, **XGBoost** ou LightGBM, interface **Streamlit** ou Gradio, **Ingress**, **Helm**, **Terraform** ou OpenTofu, assistant conversationnel (LLM, agents, RAG), déploiement canary, analyse d'équité approfondie.
 
 Une technologie facultative n'est valorisée que si elle est **intégrée au flux principal** (règle de cohérence).
 
@@ -150,7 +150,7 @@ Une technologie facultative n'est valorisée que si elle est **intégrée au flu
 
 ## 5. Architecture de référence
 
-Adaptez les noms à votre domaine ; la structure est celle de l'Atelier 09.
+Adaptez les noms à votre domaine ; la structure est celle de l'Atelier 09 (`jour10/mlops-ct-lab`).
 
 ```mermaid
 flowchart LR
@@ -245,7 +245,7 @@ Chaque phase se termine par des **preuves** (captures, sorties de commandes, lie
 ### Phase 7 – Entraînement continu
 
 - Construction du jeu de réentraînement à partir des **données étiquetées récentes** (contrôles de quantité et d'équilibre).
-- **Comparaison challenger / champion sur des données récentes**, pas sur l'ancien jeu de test.
+- **Comparaison challenger / champion sur des données récentes**, pas sur l'ancien jeu de test (Atelier 09, Tâche 3).
 - Chaîne **alerte → Alertmanager → déclencheur → workflow GitHub** avec garde-fous : liste blanche d'alertes, délai minimal, mode simulation, jeton limité à un dépôt et à la permission *Actions*.
 - Démonstration d'une boucle **automatique** complète, et d'**au moins deux** garde-fous qui refusent d'agir.
 - `RUNBOOK.md` pour les alertes de dérive et de performance.
@@ -262,7 +262,7 @@ Chaque phase se termine par des **preuves** (captures, sorties de commandes, lie
 | **Reproductibilité** | Graines fixées, versions épinglées, `dvc repro`, déploiement depuis un clone neuf en suivant le README |
 | **Données et RGPD** | Données publiques uniquement ; minimisation (n'utiliser que les variables utiles) ; aucune donnée personnelle réelle |
 | **Éthique** | Analyse de la performance **par segment** si des attributs sensibles existent ; limites du modèle écrites dans la fiche du modèle ; validation humaine des décisions à fort impact (obligatoire pour l'idée C) |
-| **Plateformes** | Le README décrit l'installation et le lancement pour 🪟 Windows **et** 🐧 Ubuntu (scripts `.ps1` et `.sh`), comme dans les ateliers |
+| **Plateformes** | Le README décrit l'installation et le lancement pour 🪟 Windows **et** 🐧 Ubuntu (scripts `.ps1` et `.sh`), comme dans les ateliers des Jours 7 à 10 |
 
 ---
 
@@ -296,11 +296,11 @@ Ces pièges ont été rencontrés pendant la préparation des ateliers et des su
 | **Classes déséquilibrées** | Une bonne précision (accuracy) avec un modèle qui ignore la classe utile | Rappel, F1, PR-AUC ; stratification ; seuil de décision |
 | **Beaucoup de variables testées pour la dérive** | Avec 10 tests à 5 %, environ 40 % de chances qu'au moins une variable soit signalée par hasard | Calibration par simulation (Phase 6) |
 | **Petit jeu de comparaison récent** | Bruit de plusieurs points : la barrière accepte ou refuse au hasard | Justifier la taille de la fenêtre et les seuils ; mesurer la variabilité |
-| **Ancien jeu de test pour comparer challenger et champion** | La barrière favorise toujours l'ancien modèle et bloque la correction | Holdout tiré des données **récentes** (Atelier 09) |
+| **Ancien jeu de test pour comparer challenger et champion** | La barrière favorise toujours l'ancien modèle et bloque la correction | Holdout tiré des données **récentes** (Jour 10, Atelier 09) |
 | **Prétraitement fait hors du pipeline** | Transformations différentes entre le notebook et l'API | Un seul `Pipeline` scikit-learn, enregistré dans MLflow |
-| **MLflow 3.x dans Kubernetes** | `403 Invalid Host header` pour les appels internes au cluster | `MLFLOW_SERVER_ALLOWED_HOSTS` (Atelier 07) |
-| **Evidently 0.7.23 et pandas 3** | Erreur d'import | `pandas==2.3.3` dans un environnement séparé (Atelier 08) |
-| **HPA sans metrics-server** | La mise à l'échelle automatique ne fait rien | Atelier 06, Tâche 8 |
+| **MLflow 3.x dans Kubernetes** | `403 Invalid Host header` pour les appels internes au cluster | `MLFLOW_SERVER_ALLOWED_HOSTS` (Jour 8, Atelier 07, Tâche 2) |
+| **Evidently 0.7.23 et pandas 3** | Erreur d'import | `pandas==2.3.3` dans un environnement séparé (Jour 9, Atelier 08, Tâche 6) |
+| **HPA sans metrics-server** | La mise à l'échelle automatique ne fait rien | Jour 7, Atelier 06, Tâche 8 |
 | **Mémoire** | Pods tués ou en attente | **16 Go** de RAM conseillés (8 Go au strict minimum en réduisant les répliques) ; 6 Go au moins pour le cluster |
 
 ---
@@ -412,8 +412,26 @@ Groupe : ......................................   Membres : ....................
 
 ## Annexe B. Correspondance avec la formation
 
-| Besoin du projet | Où le retrouver |
-|---|---|
+Tous les chemins sont relatifs à la racine du dépôt de la formation (<https://github.com/mheni/MLOPS>).
+
+| Besoin du projet | Où le retrouver | Dossier du dépôt |
+|---|---|---|
+| Dépôt, environnement, pre-commit | Jour 3, Lab 1 | `Jour3/Lab 1.pdf` |
+| EDA, nettoyage, feature engineering | Jour 3, Lab 2 | `Jour3/Lab 2.pdf`, `Scripts/eda_titanic.ipynb` |
+| Pipeline ML, sauvegarde du modèle | Jour 4, Lab 3 | `Jour4/Lab 3.pdf`, `Scripts/ml_pipeline.ipynb` |
+| Versionnement des données, `dvc.yaml` | Jour 4, Lab DVC | `Jour4/Lab_DATA VERSION CONTROLE_DVC_package/` |
+| Suivi d'expériences | Jour 5, Lab 5 ; Jour 8, Atelier 07, Tâche 3 | `Jour5/Lab 5.pdf` ; `jour8/mlops-cicd-lab/` |
+| CI avec GitHub Actions | Jour 5, Challenge Lab 1 ; Jour 8, Atelier 07, Tâche 6 | `Jour5/Challenge_Lab1_Corrige_package/` ; `jour8/mlops-cicd-lab/` |
+| Pipeline automatisé et planifié | Jour 5, Atelier 03 (Airflow) | `Jour5/Atelier03_Airflow_package/` |
+| Image Docker du modèle | Jour 6, Atelier 04 | `Jour6/Atelier 04_Docker_package/` |
+| Application multi-conteneurs | Jour 6, Atelier 05 | `Jour6/Atelier05_Compose_package/` |
+| Kubernetes, sondes, Kustomize, HPA, scripts Windows et Ubuntu | Jour 7, Atelier 06 | `jour7/mlops-k8s-lab/` |
+| Registre MLflow, barrière, CD, runner auto-hébergé, retour arrière | Jour 8, Atelier 07 | `jour8/mlops-cicd-lab/` |
+| Métriques, Prometheus, Grafana, alertes, dérive, Evidently, calibration | Jour 9, Atelier 08 | `jour9/mlops-monitoring-lab/` |
+| Vérité terrain, réentraînement sur données récentes, Alertmanager, déclencheur | Jour 10, Atelier 09 | `jour10/mlops-ct-lab/` |
+| Jeux de données utilisés pendant la formation | — | `Data/` |
+
+---|---|
 | Dépôt, environnement, pre-commit | Jour 3, Lab 1 |
 | EDA, nettoyage, feature engineering | Jour 3, Lab 2 |
 | Pipeline ML, sauvegarde du modèle | Jour 4, Lab 3 |
